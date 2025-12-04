@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculadora Científica</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+    body {
+      background: #f0f0f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      position: relative;
+    }
+    .main-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .calculator {
+      background: #34495e;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      width: 340px;
+    }
+    .power-btn {
+      width: 100%;
+      padding: 10px;
+      font-size: 18px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 15px;
+    }
+    .power-btn.on {
+      background: #2ecc71;
+      color: white;
+    }
+    .power-btn.off {
+      background: #e74c3c;
+      color: white;
+    }
+    .display-container {
+      position: relative;
+      width: 100%;
+      height: 60px;
+      margin-bottom: 15px;
+    }
+    .display {
+      width: 100%;
+      height: 100%;
+      font-size: 22px;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: #ecf0f1;
+      color: #2c3e50;
+      font-family: monospace;
+      overflow: hidden;
+      white-space: pre;
+      text-align: right;
+    }
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 24px;
+      background-color: #2c3e50;
+      margin-left: 2px;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    .arrow-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+    .arrow-btn {
+      width: 50px;
+      height: 36px;
+      padding: 0;
+      font-size: 18px;
+      background: #3498db;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .calc-btn {
+      padding: 15px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .numeric { background: #95a5a6; color: #2c3e50; }
+    .operator { background: #3498db; color: white; }
+    .equals { background: #e74c3c; color: white; }
+    .clear { background: #e67e22; color: white; }
+    .scientific { background: #2ecc71; color: white; }
+    .calculator.off-state .calc-btn,
+    .calculator.off-state .arrow-btn {
+      opacity: 0.45;
+      filter: grayscale(80%);
+      cursor: not-allowed;
+    }
+    .calculator.off-state .cursor {
+      display: none !important;
+    }
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .panel {
+      background: #2c3e50;
+      padding: 25px;
+      border-radius: 15px;
+      width: 300px;
+      text-align: center;
+      color: white;
+    }
+    .panel h3 {
+      margin-bottom: 20px;
+      font-size: 18px;
+    }
+    .password-input {
+      width: 100%;
+      height: 50px;
+      font-size: 24px;
+      text-align: center;
+      margin-bottom: 20px;
+      background: #ecf0f1;
+      border: none;
+      border-radius: 8px;
+      color: #2c3e50;
+    }
+    .password-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .password-btn {
+      padding: 15px;
+      background: #3498db;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .password-btn.clear {
+      background: #e67e22;
+    }
+    .password-btn.close {
+      background: #e74c3c;
+      grid-column: span 3;
+    }
+    #password-message {
+      margin-top: 15px;
+      min-height: 24px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Contenedor principal -->
+  <div class="main-container">
+    <div class="calculator off-state" id="calculator">
+      <div class="display-container">
+        <div class="display" id="display"></div>
+      </div>
+
+      <!-- ✅ BOTÓN DE ENCENDIDO/APAGADO -->
+      <button id="powerBtn" class="power-btn off" onclick="togglePower()">Encender</button>
+
+      <!-- Botones científicos y numéricos -->
+      <div class="buttons">
+        <button class="calc-btn scientific" onclick="insertFunc('sin(')">sin</button>
+        <button class="calc-btn scientific" onclick="insertFunc('cos(')">cos</button>
+        <button class="calc-btn scientific" onclick="insertFunc('tan(')">tan</button>
+        <button class="calc-btn scientific" onclick="insertFunc('ln(')">ln</button>
+        <button class="calc-btn scientific" onclick="insertFunc('log(')">log</button>
+
+        <button class="calc-btn scientific" onclick="insertFunc('sqrt(')">√</button>
+        <button class="calc-btn scientific" onclick="appendToDisplay('^')">x^y</button>
+        <button class="calc-btn scientific" onclick="appendToDisplay('π')">π</button>
+        <button class="calc-btn scientific" onclick="appendToDisplay('e')">e</button>
+        <button class="calc-btn scientific" onclick="insertIntegral()">∫</button>
+
+        <button class="calc-btn numeric" onclick="appendToDisplay('7')">7</button>
+        <button class="calc-btn numeric" onclick="appendToDisplay('8')">8</button>
+        <button class="calc-btn numeric" onclick="appendToDisplay('9')">9</button>
+        <button class="calc-btn operator" onclick="appendToDisplay('/')">/</button>
+        <button class="calc-btn clear" onclick="clearDisplay()">C</button>
+
+        <button class="calc-btn numeric" onclick="appendToDisplay('4')">4</button>
+        <button class="calc-btn numeric" onclick="appendToDisplay('5')">5</button>
+        <button class="calc-btn numeric" onclick="appendToDisplay('6')">6</button>
+        <button class="calc-btn operator" onclick="appendToDisplay('*')">×</button>
+        <button class="calc-btn operator" onclick="appendToDisplay('(')">(</button>
+
+        <button class="calc-btn numeric" onclick="appendToDisplay('1')">1</button>
+        <button class="calc-btn numeric" onclick="appendToDisplay('2')">2</button>
+        <button class="calc-btn numeric" onclick="appendToDisplay('3')">3</button>
+        <button class="calc-btn operator" onclick="appendToDisplay('-')">−</button>
+        <button class="calc-btn operator" onclick="appendToDisplay(')')">)</button>
+
+        <button class="calc-btn numeric" onclick="appendToDisplay('0')">0</button>
+        <button class="calc-btn numeric" onclick="appendToDisplay('.')">.</button>
+        <button class="calc-btn equals" onclick="calculate()">=</button>
+        <button class="calc-btn operator" onclick="appendToDisplay('+')">+</button>
+        <button class="calc-btn clear" onclick="backspace()">⌫</button>
+      </div>
+
+      <!-- Flechas -->
+      <div class="arrow-buttons">
+        <button class="arrow-btn" onclick="moveCursor(-1)">←</button>
+        <button class="arrow-btn" onclick="moveCursor(1)">→</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ PANEL DE CONTRASEÑA -->
+  <div class="overlay" id="passwordOverlay" onclick="closePasswordPanel(event)">
+    <div class="panel" onclick="event.stopPropagation()">
+      <h3 id="passwordTitle">Introduce la contraseña</h3>
+      <input type="password" class="password-input" id="passwordInput" readonly />
+      <div class="password-buttons">
+        <button class="password-btn" onclick="passwordAdd('1')">1</button>
+        <button class="password-btn" onclick="passwordAdd('2')">2</button>
+        <button class="password-btn" onclick="passwordAdd('3')">3</button>
+        <button class="password-btn" onclick="passwordAdd('4')">4</button>
+        <button class="password-btn" onclick="passwordAdd('5')">5</button>
+        <button class="password-btn" onclick="passwordAdd('6')">6</button>
+        <button class="password-btn" onclick="passwordAdd('7')">7</button>
+        <button class="password-btn" onclick="passwordAdd('8')">8</button>
+        <button class="password-btn" onclick="passwordAdd('9')">9</button>
+        <button class="password-btn clear" onclick="passwordClear()">C</button>
+        <button class="password-btn" onclick="passwordAdd('0')">0</button>
+        <button class="password-btn clear" onclick="passwordBackspace()">⌫</button>
+        <button class="password-btn close" onclick="closePasswordPanelClick()">Cerrar</button>
+      </div>
+      <div id="passwordMessage"></div>
+    </div>
+  </div>
+
+  <script>
+    // === Estado ===
+    const display = document.getElementById('display');
+    const powerBtn = document.getElementById('powerBtn');
+    const calculator = document.getElementById('calculator');
+    const passwordTitle = document.getElementById('passwordTitle');
+    const passwordInput = document.getElementById('passwordInput');
+    const passwordMessage = document.getElementById('passwordMessage');
+    const passwordOverlay = document.getElementById('passwordOverlay');
+
+    let isOn = false;
+    let currentLang = 'es';
+    let currentText = '';
+    let cursorPos = 0;
+    let showingMessage = false;
+    let lastResult = null;
+
+    // === Mensajes del Día de los Inocentes (actualizados) ===
+    const prankMessages = [
+      "Gilipollas",
+      "No",
+      "Cállate un mes",
+      "y dale con el pulsoso",
+      "Búscate una puta vida",
+      "PIESES?!.... Aprende a hablar"
+    ];
+
+    // === Traducciones ===
+    const translations = {
+      es: {
+        powerOn: 'Encender',
+        powerOff: 'Apagar',
+        poweringOn: 'Encendiendo...',
+        poweringOff: 'Apagando...',
+        passwordTitle: 'Introduce la contraseña'
+      },
+      en: {
+        powerOn: 'Turn On',
+        powerOff: 'Turn Off',
+        poweringOn: 'Powering on...',
+        poweringOff: 'Powering off...',
+        passwordTitle: 'Enter password'
+      }
+    };
+
+    // === Actualizar display ===
+    function updateDisplay() {
+      if (showingMessage || !isOn) {
+        display.textContent = showingMessage ? currentText : '';
+        return;
+      }
+      let before = currentText.substring(0, cursorPos);
+      let after = currentText.substring(cursorPos);
+      display.innerHTML = before + '<span class="cursor"></span>' + after;
+    }
+
+    // === Inicializar ===
+    window.onload = () => {
+      calculator.classList.add('off-state');
+      isOn = false;
+      setLanguage('es');
+    };
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      updateAllTexts();
+    }
+
+    function updateAllTexts() {
+      powerBtn.textContent = isOn ? translations[currentLang].powerOff : translations[currentLang].powerOn;
+      powerBtn.className = `power-btn ${isOn ? 'on' : 'off'}`;
+      passwordTitle.textContent = translations[currentLang].passwordTitle;
+    }
+
+    // === Encendido/Apagado ===
+    function togglePower() {
+      if (isOn) {
+        currentText = translations[currentLang].poweringOff;
+        showingMessage = true;
+        updateDisplay();
+        setTimeout(() => {
+          currentText = '';
+          cursorPos = 0;
+          calculator.classList.add('off-state');
+          isOn = false;
+          updateAllTexts();
+          showingMessage = false;
+          updateDisplay();
+          lastResult = null;
+        }, 600);
+      } else {
+        currentText = translations[currentLang].poweringOn;
+        showingMessage = true;
+        updateDisplay();
+        setTimeout(() => {
+          currentText = '';
+          cursorPos = 0;
+          calculator.classList.remove('off-state');
+          isOn = true;
+          updateAllTexts();
+          showingMessage = false;
+          updateDisplay();
+          lastResult = null;
+        }, 600);
+      }
+    }
+
+    // === Funciones de entrada (normales) ===
+    function appendToDisplay(value) {
+      if (!isOn || showingMessage) return;
+      if (lastResult !== null) {
+        currentText = '';
+        cursorPos = 0;
+        lastResult = null;
+      }
+      currentText = currentText.substring(0, cursorPos) + value + currentText.substring(cursorPos);
+      cursorPos += value.length;
+      updateDisplay();
+    }
+
+    function insertFunc(func) {
+      if (!isOn || showingMessage) return;
+      appendToDisplay(func);
+    }
+
+    function insertIntegral() {
+      if (!isOn || showingMessage) return;
+      appendToDisplay('∫(, , )');
+      cursorPos -= 3;
+      updateDisplay();
+    }
+
+    function clearDisplay() {
+      if (!isOn || showingMessage) return;
+      currentText = '';
+      cursorPos = 0;
+      lastResult = null;
+      updateDisplay();
+    }
+
+    function backspace() {
+      if (!isOn || showingMessage || currentText === '') return;
+      if (lastResult !== null) {
+        currentText = '';
+        cursorPos = 0;
+        lastResult = null;
+      } else if (cursorPos > 0) {
+        currentText = currentText.substring(0, cursorPos - 1) + currentText.substring(cursorPos);
+        cursorPos--;
+      }
+      updateDisplay();
+    }
+
+    function moveCursor(delta) {
+      if (!isOn || showingMessage) return;
+      if (lastResult !== null) {
+        currentText = '';
+        cursorPos = 0;
+        lastResult = null;
+      }
+      cursorPos += delta;
+      if (cursorPos < 0) cursorPos = 0;
+      if (cursorPos > currentText.length) cursorPos = currentText.length;
+      updateDisplay();
+    }
+
+    // === ¡FUNCIÓN DE LA BROMA! (solo en "=") ===
+    function calculate() {
+      if (!isOn || showingMessage) return;
+      if (currentText.trim() === '') return;
+
+      const randomMessage = prankMessages[Math.floor(Math.random() * prankMessages.length)];
+      
+      currentText = randomMessage;
+      cursorPos = currentText.length;
+      lastResult = null;
+      showingMessage = true;
+      updateDisplay();
+
+      setTimeout(() => {
+        showingMessage = false;
+      }, 1800); // 1.8 segundos para leer el mensaje
+    }
+
+    // === Panel de contraseña ===
+    function openPasswordPanel() {
+      passwordInput.value = '';
+      passwordMessage.textContent = '';
+      passwordOverlay.style.display = 'flex';
+    }
+
+    function closePasswordPanel(event) {
+      if (event.target === passwordOverlay) {
+        passwordOverlay.style.display = 'none';
+      }
+    }
+
+    function closePasswordPanelClick() {
+      passwordOverlay.style.display = 'none';
+    }
+
+    function passwordAdd(digit) {
+      passwordInput.value += digit;
+      if (passwordInput.value.length === 4) {
+        if (passwordInput.value === '1234') {
+          passwordMessage.innerHTML = '<span style="color:#2ecc71">✅ Access granted</span>';
+          setTimeout(() => {
+            passwordOverlay.style.display = 'none';
+          }, 1000);
+        } else {
+          passwordMessage.innerHTML = '<span style="color:#e74c3c">❌ Incorrect password</span>';
+          setTimeout(() => {
+            passwordInput.value = '';
+            passwordMessage.textContent = '';
+          }, 2000);
+        }
+      }
+    }
+
+    function passwordClear() {
+      passwordInput.value = '';
+      passwordMessage.textContent = '';
+    }
+
+    function passwordBackspace() {
+      passwordInput.value = passwordInput.value.slice(0, -1);
+    }
+  </script>
+</body>
+</html>
